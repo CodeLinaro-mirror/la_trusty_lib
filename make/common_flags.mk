@@ -85,8 +85,6 @@ endif
 
 # CFI
 MODULE_CFI_ENABLED := false
-# TODO(192512327): Re-enable CFI for Rust modules
-ifeq ($(call TOBOOL,$(MODULE_IS_RUST)),false)
 ifneq (true,$(call TOBOOL,$(MODULE_DISABLE_CFI)))
 ifeq (true,$(call TOBOOL,$(CFI_ENABLED)))
 MODULE_CFI_ENABLED := true
@@ -96,7 +94,6 @@ ifdef USER_CFI_ENABLED
 MODULE_CFI_ENABLED := $(call TOBOOL,$(USER_CFI_ENABLED))
 endif
 endif # !MODULE_DISABLE_CFI
-endif
 
 ifeq (true,$(call TOBOOL,$(MODULE_CFI_ENABLED)))
 MODULE_COMPILEFLAGS += \
