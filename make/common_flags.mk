@@ -76,11 +76,7 @@ endif
 # LTO
 ifneq (true,$(call TOBOOL,$(MODULE_DISABLE_LTO)))
 ifeq (true,$(call TOBOOL,$(USER_LTO_ENABLED)))
-MODULE_COMPILEFLAGS += \
-	-fvisibility=hidden \
-	-flto=thin \
-	-fsplit-lto-unit \
-
+MODULE_COMPILEFLAGS += $(GLOBAL_LTO_COMPILEFLAGS)
 endif
 
 # CFI
