@@ -928,6 +928,38 @@ enum ffa_error {
 #define SMC_FC_FFA_MEM_FRAG_TX SMC_FASTCALL_NR_SHARED_MEMORY(0x7B)
 
 /**
+ * SMC_FC_FFA_NOTIFICATION_BIND - SMC opcode to bind a notification bitmap to a
+ *                                particular endpoint
+ *
+ * Register arguments:
+ *
+ * * w1:     Sender ID in bit[31:16], receiver ID in [15:0]
+ * * w2:     Notification Flags.
+ *           bit[0]    : Notifications in the bitmap are per-vCPU.
+ *           bit[31:1] : Reserved (SBZ).
+ * * w3:     Bits[31:0] of the bitmap with bits set to identify the
+ *           notifications the sender is allowed to signal.
+ * * w4:     Bits[63:32] of the notification bitmap.
+ * * w5-w7:  Reserved (SBZ).
+ */
+#define SMC_FC_FFA_NOTIFICATION_BIND SMC_FASTCALL_NR_SHARED_MEMORY(0x7F)
+
+/**
+ * SMC_FC_FFA_NOTIFICATION_UNBIND - SMC opcode to unbind a notification bitmap
+ *                                  from a particular endpoint
+ *
+ * Register arguments:
+ *
+ * * w1:     Sender ID in bit[31:16], receiver ID in [15:0]
+ * * w2:     Reserved (SBZ).
+ * * w3:     Bits[31:0] of the bitmap with bits set to identify the
+ *           notifications the sender is now allowed to signal.
+ * * w4:     Bits[63:32] of the notification bitmap.
+ * * w5-w7:  Reserved (SBZ).
+ */
+#define SMC_FC_FFA_NOTIFICATION_UNBIND SMC_FASTCALL_NR_SHARED_MEMORY(0x80)
+
+/**
  * SMC_FC_FFA_CONSOLE_LOG - SMC opcode to log to console
  *
  * Register arguments:
