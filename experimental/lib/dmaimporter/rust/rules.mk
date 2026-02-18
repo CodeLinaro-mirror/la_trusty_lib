@@ -38,13 +38,21 @@ MODULE_BINDGEN_ALLOW_VARS := \
 	MAX_DMAIMPORTER_MSG_SIZE \
 	MAP_IPA \
 	RELEASE_IPA \
+	MEMORY_RANGE_TYPE \
 	DMA_IMPORTER_UNRECOVERABLE_ERROR \
 	HYPERVISOR_OPERATION_ERROR \
+	HOST_ACCESSIBLE_BUFFER \
+	SECURE_DISPLAY_FRAME_BUFFER \
+	SECURE_VIDEO_DECODER_INPUT \
 
 MODULE_BINDGEN_FLAGS += --with-derive-custom-struct=.*=zerocopy::FromBytes,zerocopy::IntoBytes,zerocopy::Immutable,zerocopy::KnownLayout
 
 MODULE_BINDGEN_SRC_HEADER := $(LOCAL_DIR)/bindings_dma_importer.h
 
 MODULE_RUST_USE_CLIPPY := true
+
+MODULE_RUST_TESTS := true
+
+MANIFEST := $(LOCAL_DIR)/manifest.json
 
 include make/library.mk

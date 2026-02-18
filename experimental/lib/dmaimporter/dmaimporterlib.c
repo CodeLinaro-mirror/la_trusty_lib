@@ -62,7 +62,7 @@ static int dma_importer_call(ipc_msg_t* tx_msg, ipc_msg_t* rx_msg) {
         TLOGE("error receiving event data for dma importer %ld\n", rc);
         goto err;
     }
-    if (inf.len != sizeof(response)) {
+    if (inf.len != sizeof(*response)) {
         TLOGE("should have received %ld bytes of data, received %ld\n",
               sizeof(struct dmaimporter_res), inf.len);
         goto err;
@@ -72,7 +72,7 @@ static int dma_importer_call(ipc_msg_t* tx_msg, ipc_msg_t* rx_msg) {
         TLOGE("error reading data for dma importer %ld\n", rc);
     }
     response = (struct dmaimporter_res*)rx_msg->iov[0].iov_base;
-    rc = (int)response->status;
+    rc = (int)response->cmd_response;
 err:
     close(chan);
     return rc;

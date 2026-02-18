@@ -25,6 +25,12 @@
 
 #define MAP_IPA 1
 #define RELEASE_IPA 2
+#define MEMORY_RANGE_TYPE 3
+
+#define UNKNOWN_BUFFER 0
+#define HOST_ACCESSIBLE_BUFFER 1
+#define SECURE_DISPLAY_FRAME_BUFFER 2
+#define SECURE_VIDEO_DECODER_INPUT 3
 
 #define DMA_IMPORTER_UNRECOVERABLE_ERROR (ERR_USER_BASE - 100)
 #define HYPERVISOR_OPERATION_ERROR (DMA_IMPORTER_UNRECOVERABLE_ERROR - 1)
@@ -32,12 +38,12 @@
 /**
  * struct dmaimporter_req - Request structure for communicating with the dma
  * importer service
- * @cmd: cmd to be executed, could be MAP_IPA or RELEASE_IPA.
+ * @cmd: cmd to be executed, could be MAP_IPA, RELEASE_IPA or MEMORY_RANGE_TYPE.
  * @reserved: reserved field.
- * @ipa: physical address of the memory to import for MAP_IPA calls. Unused on
- *       RELEASE_IPA calls.
- * @len: size in bytes of the emmory chink to import for MAP_IPA calls. Unused
- * on RELEASE_IPA calls.
+ * @ipa: physical address of the memory range for MAP_IPA and MEMORY_RANGE_TYPE
+ * calls.
+ * @len: size in bytes of the memory chunk for MAP_IPA and MEMORY_RANGE_TYPE
+ * calls. Unused on RELEASE_IPA calls.
  *
  */
 struct dmaimporter_req {
@@ -48,5 +54,5 @@ struct dmaimporter_req {
 };
 
 struct dmaimporter_res {
-    uint64_t status;
+    int64_t cmd_response;
 };
