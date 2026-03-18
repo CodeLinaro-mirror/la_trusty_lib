@@ -106,10 +106,12 @@ trusty_peer_id_size_to_writable_uds_trusty_peer_id_uid_gid(
 static int get_peer_id_from_uds(int client_fd,
                                 struct trusty_peer_id* peer_id,
                                 uint32_t* peer_id_size_p) {
+    int ret;
+#if TRUSTY_IPC_SUPPORT_SO_PEERSEC
     socklen_t peer_sec_size =
             *peer_id_size_p - offsetof(struct trusty_peer_id, data);
-    int ret = getsockopt(client_fd, SOL_SOCKET, SO_PEERSEC, peer_id->data,
-                         &peer_sec_size);
+    ret = getsockopt(client_fd, SOL_SOCKET, SO_PEERSEC, peer_id->data,
+                     &peer_sec_size);
     if (ret == 0) {
         peer_id->kind = UDS_TRUSTY_PEER_ID_KIND_SECURITY_LABEL;
         *peer_id_size_p = sizeof(struct uds_trusty_peer_id_security_label) +
@@ -121,6 +123,7 @@ static int get_peer_id_from_uds(int client_fd,
               strerror(errno));
         return ERR_IO;
     }
+#endif
     /* Fallback to SO_PEERCRED uid/gid if SO_PEERSEC is not supported */
     struct ucred peer_cred;
     socklen_t peer_cred_size = sizeof(peer_cred);
