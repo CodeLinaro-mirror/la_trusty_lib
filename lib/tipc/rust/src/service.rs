@@ -246,6 +246,7 @@ impl<D: Dispatcher> Channel<D> {
             )
         };
         if rc < 0 {
+            error!("failed to create port '{:?}': {}", cfg.path, rc);
             Err(TipcError::from_uapi(rc))
         } else {
             Ok(Rc::try_new(Self {
@@ -256,7 +257,9 @@ impl<D: Dispatcher> Channel<D> {
     }
 
     fn try_new_connection(handle: Handle, data: D::Connection) -> Result<Rc<Self>> {
-        Ok(Rc::try_new(Self { handle, ty: ChannelTy::Connection(data) })?)
+        Ok(Rc::try_new(Self { handle, ty: ChannelTy::Connection(data) }).inspect_err(|e| {
+            error!("failed to allocate for new connection: {:?}", e);
+        })?)
     }
 }
 
@@ -1218,7 +1221,9 @@ impl<
         // a raw fd. The peer structure outlives this call and is mutably
         // borrowed by the call to initialize the structure's data.
         let rc = unsafe { trusty_sys::accept(handle.as_raw_fd(), peer.as_mut_ptr()) as i32 };
-        let connection_handle = Handle::from_raw(rc)?;
+        let connection_handle = Handle::from_raw(rc).inspect_err(|e| {
+            error!("failed to create connection handle for port '{:?}': {:?}", cfg.get_path(), e);
+        })?;
         // SAFETY: accept did not return an error, so it has successfully
         // initialized the peer structure.
         let peer = unsafe { peer.assume_init() }.into();
@@ -1234,7 +1239,13 @@ impl<
         let connection_data = self.dispatcher.on_connect(&cfg, &connection_handle, &peer)?;
         if let ConnectResult::Accept(data) = connection_data {
             let connection_channel = Channel::try_new_connection(connection_handle, data)?;
-            self.handle_set.add_connection(connection_channel)?;
+            self.handle_set.add_connection(connection_channel).inspect_err(|e| {
+                error!(
+                    "failed to add connection to HandleSet for port '{:?}': {:?}",
+                    cfg.get_path(),
+                    e
+                );
+            })?;
         }
 
         Ok(())
