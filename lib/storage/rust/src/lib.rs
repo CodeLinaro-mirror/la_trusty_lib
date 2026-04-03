@@ -152,8 +152,6 @@ mod transaction;
 
 #[allow(bad_style)]
 #[allow(unused)]
-// See: https://github.com/rust-lang/rust-bindgen/issues/1651
-#[allow(deref_nullptr)]
 mod sys {
     #[cfg(test)]
     use test::assert_eq;
