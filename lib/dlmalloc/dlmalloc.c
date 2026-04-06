@@ -822,6 +822,7 @@ extern "C" {
 #define dlcalloc               calloc
 #define dlfree                 free
 #define dlmalloc               malloc
+#define dlaligned_alloc        aligned_alloc
 #define dlmemalign             memalign
 #define dlposix_memalign       posix_memalign
 #define dlrealloc              realloc
@@ -913,6 +914,17 @@ DLMALLOC_EXPORT void* dlrealloc(void*, size_t);
   Returns p if successful; otherwise null.
 */
 DLMALLOC_EXPORT void* dlrealloc_in_place(void*, size_t);
+
+/*
+  aligned_alloc(size_t alignment, size_t n);
+  Returns a pointer to a newly allocated chunk of n bytes, aligned
+  in accord with the alignment argument.
+
+  The alignment argument must be a power of two. If the argument is
+  not a power of two, NULL will be returned.
+
+*/
+DLMALLOC_EXPORT void* dlaligned_alloc(size_t, size_t);
 
 /*
   memalign(size_t alignment, size_t n);
@@ -5291,6 +5303,15 @@ void* dlrealloc_in_place(void* oldmem, size_t bytes) {
     }
   }
   return mem;
+}
+
+void* dlaligned_alloc(size_t alignment, size_t bytes) {
+  /* Err if not a power of 2 */
+  if ((alignment & (alignment-SIZE_T_ONE)) != 0) {
+    MALLOC_FAILURE_ACTION;
+    return 0;
+  }
+  return dlmemalign(alignment, bytes);
 }
 
 void* dlmemalign(size_t alignment, size_t bytes) {
