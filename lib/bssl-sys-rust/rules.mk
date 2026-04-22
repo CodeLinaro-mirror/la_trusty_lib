@@ -28,6 +28,7 @@ MODULE_CRATE_NAME := bssl_sys
 MODULE_LIBRARY_DEPS += \
 	external/boringssl \
 	trusty/user/base/lib/trusty-sys \
+	trusty/user/base/lib/bssl-macros-rust \
 
 MODULE_BINDGEN_SRC_HEADER := $(BSSL_RUST_DIR)/wrapper.h
 
