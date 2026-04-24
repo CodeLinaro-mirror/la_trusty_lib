@@ -451,7 +451,9 @@ int sync_connect(const char* path, unsigned int timeout) {
 }
 
 static void connect_handle_port(const uevent_t* ev) {
-    uuid_t peer_uuid;
+    struct trusty_peer_id_storage peer_id =
+            TRUSTY_PEER_ID_STORAGE_INITIAL_VALUE();
+    uint32_t peer_id_size = sizeof(peer_id);
 
     if (handle_port_errors(ev))
         return;
@@ -460,7 +462,9 @@ static void connect_handle_port(const uevent_t* ev) {
         char path[MAX_PORT_PATH_LEN];
 
         /* accept incomming connection and close it */
-        int rc = accept(ev->handle, &peer_uuid);
+        int rc = accept2(ev->handle,
+                         trusty_peer_id_storage_to_trusty_peer_id(&peer_id),
+                         &peer_id_size);
         if (rc < 0 && rc != ERR_CHANNEL_CLOSED) {
             TLOGI("accept failed (%d)\n", rc);
             return;
@@ -508,7 +512,9 @@ static void connect_handle_port(const uevent_t* ev) {
 /****************************** closer services **************************/
 
 static void closer1_handle_port(const uevent_t* ev) {
-    uuid_t peer_uuid;
+    struct trusty_peer_id_storage peer_id =
+            TRUSTY_PEER_ID_STORAGE_INITIAL_VALUE();
+    uint32_t peer_id_size = sizeof(peer_id);
     struct closer1_state* st = get_srv_state(ev)->priv;
 
     if (handle_port_errors(ev))
@@ -519,7 +525,9 @@ static void closer1_handle_port(const uevent_t* ev) {
         st->conn_cnt++;
 
         /* accept it */
-        int rc = accept(ev->handle, &peer_uuid);
+        int rc = accept2(ev->handle,
+                         trusty_peer_id_storage_to_trusty_peer_id(&peer_id),
+                         &peer_id_size);
         if (rc < 0) {
             TLOGI("accept failed (%d)\n", rc);
             return;
@@ -561,7 +569,9 @@ static void closer2_handle_port(const uevent_t* ev) {
 }
 
 static void closer3_handle_port(const uevent_t* ev) {
-    uuid_t peer_uuid;
+    struct trusty_peer_id_storage peer_id =
+            TRUSTY_PEER_ID_STORAGE_INITIAL_VALUE();
+    uint32_t peer_id_size = sizeof(peer_id);
     struct closer3_state* st = get_srv_state(ev)->priv;
 
     if (handle_port_errors(ev))
@@ -569,7 +579,9 @@ static void closer3_handle_port(const uevent_t* ev) {
 
     if (ev->event & IPC_HANDLE_POLL_READY) {
         /* accept connection */
-        int rc = accept(ev->handle, &peer_uuid);
+        int rc = accept2(ev->handle,
+                         trusty_peer_id_storage_to_trusty_peer_id(&peer_id),
+                         &peer_id_size);
         if (rc < 0) {
             TLOGI("accept failed (%d)\n", rc);
             return;
@@ -653,14 +665,18 @@ static void datasink_handle_chan(const uevent_t* ev) {
  *  Datasink service port event handler
  */
 static void datasink_handle_port(const uevent_t* ev) {
-    uuid_t peer_uuid;
+    struct trusty_peer_id_storage peer_id =
+            TRUSTY_PEER_ID_STORAGE_INITIAL_VALUE();
+    uint32_t peer_id_size = sizeof(peer_id);
 
     if (handle_port_errors(ev))
         return;
 
     if (ev->event & IPC_HANDLE_POLL_READY) {
         /* incomming connection: accept it */
-        int rc = accept(ev->handle, &peer_uuid);
+        int rc = accept2(ev->handle,
+                         trusty_peer_id_storage_to_trusty_peer_id(&peer_id),
+                         &peer_id_size);
         if (rc < 0) {
             TLOGI("failed (%d) to accept on port %d\n", rc, ev->handle);
             return;
@@ -840,7 +856,9 @@ static void echo_handle_port(const uevent_t* ev) {
         handle_t chan;
 
         /* incoming connection: accept it */
-        int rc = accept2(ev->handle, (struct trusty_peer_id*)&peer_id, &peer_id_size);
+        int rc = accept2(ev->handle,
+                         trusty_peer_id_storage_to_trusty_peer_id(&peer_id),
+                         &peer_id_size);
         if (rc < 0) {
             TLOGI("failed (%d) to accept on port %d\n", rc, ev->handle);
             return;
@@ -879,7 +897,9 @@ static void echo_handle_port(const uevent_t* ev) {
 static void uuid_handle_port(const uevent_t* ev) {
     ipc_msg_t msg;
     struct iovec iov;
-    uuid_t peer_uuid;
+    struct trusty_peer_id_storage peer_id =
+            TRUSTY_PEER_ID_STORAGE_INITIAL_VALUE();
+    uint32_t peer_id_size = sizeof(peer_id);
 
     if (handle_port_errors(ev))
         return;
@@ -888,7 +908,9 @@ static void uuid_handle_port(const uevent_t* ev) {
         handle_t chan;
 
         /* incomming connection: accept it */
-        int rc = accept(ev->handle, &peer_uuid);
+        int rc = accept2(ev->handle,
+                         trusty_peer_id_storage_to_trusty_peer_id(&peer_id),
+                         &peer_id_size);
         if (rc < 0) {
             TLOGI("failed (%d) to accept on port %d\n", rc, ev->handle);
             return;
@@ -896,8 +918,8 @@ static void uuid_handle_port(const uevent_t* ev) {
         chan = (handle_t)rc;
 
         /* send interface uuid */
-        iov.iov_base = &peer_uuid;
-        iov.iov_len = sizeof(peer_uuid);
+        iov.iov_base = &peer_id;
+        iov.iov_len = peer_id_size;
         msg.num_iov = 1;
         msg.iov = &iov;
         msg.num_handles = 0;
