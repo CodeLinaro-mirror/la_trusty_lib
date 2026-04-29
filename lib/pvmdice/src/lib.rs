@@ -296,7 +296,7 @@ fn dice_component_specific_config_values(
             rkp_vm_marker: true,
         },
         RKP_TA_UUID => {
-            ComponentSpecificConfigValues { component_name: c"rkp_ta".into(), rkp_vm_marker: true }
+            ComponentSpecificConfigValues { component_name: c"rkp_vm".into(), rkp_vm_marker: true }
         }
         _ => ComponentSpecificConfigValues {
             component_name: CString::new(request_ctx.peer.to_string()).unwrap(),
