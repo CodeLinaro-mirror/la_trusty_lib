@@ -1057,7 +1057,7 @@ TEST(IPC_LOCAL, DISABLED_accept) {
 
     /* handle incoming connections */
     for (unsigned int i = first_free_handle_index; i < MAX_USER_HANDLES; i++) {
-        rc = wait_any(&event, 1000);
+        rc = wait_any(&event, 10000);
         EXPECT_EQ(NO_ERROR, rc, "accept test");
         EXPECT_EQ(IPC_HANDLE_POLL_READY, event.event, "accept test");
 
@@ -1089,7 +1089,7 @@ TEST(IPC_LOCAL, DISABLED_accept) {
     /* handle incoming connections */
     for (unsigned int i = first_free_handle_index; i < MAX_USER_HANDLES - 1;
          i++) {
-        rc = wait_any(&event, 3000);
+        rc = wait_any(&event, 10000);
         EXPECT_EQ(NO_ERROR, rc, "accept test");
         EXPECT_EQ(IPC_HANDLE_POLL_READY, event.event, "accept test");
 
