@@ -502,6 +502,10 @@ TEST(IPC_LOCAL, DISABLED_WITH_COVERAGE(port_create)) {
     char path[MAX_PORT_PATH_LEN];
     handle_t ports[MAX_USER_HANDLES];
 
+    for (unsigned int i = 0; i < first_free_handle_index; i++) {
+        ports[i] = INVALID_IPC_HANDLE;
+    }
+
     /* create maximum number of ports */
     for (i = first_free_handle_index; i < MAX_USER_HANDLES - 1; i++) {
         sprintf(path, "%s.port.%s%d", SRV_PATH_BASE, "test", i);
@@ -552,6 +556,10 @@ TEST(IPC_LOCAL, DISABLED_WITH_COVERAGE(wait_on_port)) {
     uevent_t event;
     char path[MAX_PORT_PATH_LEN];
     handle_t ports[MAX_USER_HANDLES];
+
+    for (unsigned int i = 0; i < first_free_handle_index; i++) {
+        ports[i] = INVALID_IPC_HANDLE;
+    }
 
     /* create maximum number of ports */
     for (unsigned int i = first_free_handle_index; i < MAX_USER_HANDLES; i++) {
@@ -1034,6 +1042,10 @@ TEST(IPC_LOCAL, accept) {
     uuid_t peer_uuid = UUID_INITIAL_VALUE(peer_uuid);
     uuid_t zero_uuid = UUID_INITIAL_VALUE(zero_uuid);
 
+    for (unsigned int i = 0; i < first_free_handle_index; i++) {
+        ports[i] = INVALID_IPC_HANDLE;
+    }
+
     /* create maximum number of ports */
     for (unsigned int i = first_free_handle_index; i < MAX_USER_HANDLES; i++) {
         sprintf(path, "%s.port.accept%d", SRV_PATH_BASE, i);
@@ -1089,7 +1101,7 @@ TEST(IPC_LOCAL, accept) {
     /* free 1 handle  so we have room and repeat test */
     rc = close(ports[first_free_handle_index]);
     EXPECT_EQ(NO_ERROR, 0, "close accept test");
-    ports[2] = INVALID_IPC_HANDLE;
+    ports[first_free_handle_index] = INVALID_IPC_HANDLE;
 
     /* poke connect service to initiate connections to us */
     sprintf(path, "%s.srv.%s", SRV_PATH_BASE, "connect");
@@ -2060,6 +2072,10 @@ abort_test:
 TEST(IPC_LOCAL, DISABLED_WITH_COVERAGE(dup_no_resources)) {
     int rc;
     handle_t hsets[MAX_USER_HANDLES];
+
+    for (unsigned int i = 0; i < first_free_handle_index; i++) {
+        hsets[i] = INVALID_IPC_HANDLE;
+    }
 
     /* create maximum number of handle sets */
     for (unsigned int i = first_free_handle_index; i < MAX_USER_HANDLES; i++) {
