@@ -609,9 +609,6 @@ ifeq ($(UBSAN_ENABLED), true)
 MODULE_LIBRARY_DEPS += trusty/kernel/lib/ubsan
 endif
 
-# Add Trusty libc extensions (separated due to use both in the kernel and here)
-MODULE_LIBRARY_EXPORTED_DEPS += trusty/kernel/lib/libc-ext
-
 # Add dependency on syscall-stubs
 MODULE_LIBRARY_DEPS += trusty/user/base/lib/syscall-stubs
 
