@@ -1026,11 +1026,7 @@ TEST(IPC_LOCAL, DISABLED_WITH_COVERAGE(accept_negative)) {
     EXPECT_EQ(NO_ERROR, rc, "close channnel")
 }
 
-/*
- * Disabled per b/140836874 - believed to be a race in the test code, not
- * in IPC.
- */
-TEST(IPC_LOCAL, DISABLED_accept) {
+TEST(IPC_LOCAL, accept) {
     int rc, rc1;
     uevent_t event;
     char path[MAX_PORT_PATH_LEN];
