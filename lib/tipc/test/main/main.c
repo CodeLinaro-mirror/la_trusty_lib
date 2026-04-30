@@ -1052,6 +1052,21 @@ TEST(IPC_LOCAL, DISABLED_accept) {
     /* poke connect service to initiate connections to us */
     sprintf(path, "%s.srv.%s", SRV_PATH_BASE, "connect");
     rc = connect(path, IPC_CONNECT_WAIT_FOR_PORT);
+
+    /*
+     * It is expected to fail because we do not have any room for handles. The
+     * failure happens after the server accepts the connection, but since we
+     * cannot get a client handle for this connection, we can't send the
+     * tipc_test_connect_msg message. When the server detects that the
+     * connection was closed without sending the expected message, it will
+     * continue connecting to the hardcoded port range FIRST_FREE_HANDLE to
+     * MAX_USER_HANDLES - 1. If first_free_handle_index is grater than
+     * FIRST_FREE_HANDLE, which it the case for the
+     * qemu-generic-arm64-fuzz-test-debug target, this will cause the test to
+     * run slower than expected, but with the 10 second timeout below, it
+     * should still pass.
+     */
+    EXPECT_EQ(rc, ERR_NO_RESOURCES, "connect to connect service 1");
     if (rc >= 0)
         close((handle_t)rc);
 
@@ -1083,8 +1098,16 @@ TEST(IPC_LOCAL, DISABLED_accept) {
     /* poke connect service to initiate connections to us */
     sprintf(path, "%s.srv.%s", SRV_PATH_BASE, "connect");
     rc = connect(path, IPC_CONNECT_WAIT_FOR_PORT);
-    if (rc >= 0)
+    EXPECT_GE(rc, 0, "connect to connect service 2");
+    if (rc >= 0) {
+        struct tipc_test_connect_msg msg = {
+                .start_port_index = first_free_handle_index + 1,
+                .end_port_index = MAX_USER_HANDLES - 1,
+        };
+        rc1 = tipc_send1((handle_t)rc, &msg, sizeof(msg));
+        EXPECT_EQ(sizeof(msg), rc1, "send connect msg");
         close((handle_t)rc);
+    }
 
     /* handle incoming connections */
     for (unsigned int i = first_free_handle_index; i < MAX_USER_HANDLES - 1;
@@ -1140,8 +1163,16 @@ TEST(ipc, accept2) {
     /* poke connect service to initiate connections to us */
     sprintf(path, "%s.srv.%s", SRV_PATH_BASE, "connect");
     rc = connect(path, IPC_CONNECT_WAIT_FOR_PORT);
-    if (rc >= 0)
+    EXPECT_GE(rc, 0, "connect to connect service");
+    if (rc >= 0) {
+        struct tipc_test_connect_msg msg = {
+                .start_port_index = first_free_handle_index,
+                .end_port_index = first_free_handle_index,
+        };
+        rc1 = tipc_send1((handle_t)rc, &msg, sizeof(msg));
+        EXPECT_EQ(sizeof(msg), rc1, "send connect msg");
         close((handle_t)rc);
+    }
 
     /* handle one incoming connection */
     rc = wait(port, &event, 3000);

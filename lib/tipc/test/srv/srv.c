@@ -355,6 +355,74 @@ static bool handle_port_errors(const uevent_t* ev) {
 /****************************** connect test service *********************/
 
 /*
+ * Receive single buf message
+ * Copy of the tipc_recv1 function in lib/tipc. This service does not currently
+ * link with lib/tipc and has some conflicting local types.
+ */
+static int tipc_recv1(handle_t chan, size_t min_sz, void* buf, size_t buf_sz) {
+    int rc;
+    ipc_msg_info_t msg_inf;
+
+    rc = get_msg(chan, &msg_inf);
+    if (rc)
+        return rc;
+
+    if (msg_inf.len < min_sz || msg_inf.len > buf_sz) {
+        /* unexpected msg size: buffer too small or too big */
+        rc = ERR_BAD_LEN;
+    } else {
+        struct iovec iov = {
+                .iov_base = buf,
+                .iov_len = buf_sz,
+        };
+        ipc_msg_t msg = {
+                .iov = &iov,
+                .num_iov = 1,
+                .handles = NULL,
+                .num_handles = 0,
+        };
+        rc = read_msg(chan, msg_inf.id, 0, &msg);
+    }
+
+    put_msg(chan, msg_inf.id);
+    return rc;
+}
+
+/**
+ * read_connect_msg() - Read the connect message from the channel.
+ * @chan: The channel to read from.
+ * @msg: The message struct to read into.
+ *
+ * Returns NO_ERROR on success, otherwise an error code.
+ */
+static int read_connect_msg(handle_t chan, struct tipc_test_connect_msg* msg) {
+    uevent_t evt;
+    int rc = wait(chan, &evt, 5000);
+    if (rc < 0) {
+        TLOGI("failed (%d) to wait for connect msg\n", rc);
+        return rc;
+    }
+    if (evt.handle != chan) {
+        TLOGI("unexpected handle (%d) for connect msg\n", evt.handle);
+        return ERR_BAD_STATE;
+    }
+    if (!(evt.event & IPC_HANDLE_POLL_MSG)) {
+        if (evt.event & IPC_HANDLE_POLL_HUP) {
+            TLOGI("channel closed before receiving connect msg\n");
+            return ERR_CHANNEL_CLOSED;
+        }
+        TLOGI("unexpected event (0x%x) for connect msg\n", evt.event);
+        return ERR_BAD_STATE;
+    }
+    rc = tipc_recv1(chan, sizeof(*msg), msg, sizeof(*msg));
+    if (rc < 0) {
+        TLOGI("failed (%d) to receive connect msg\n", rc);
+        return rc;
+    }
+    return NO_ERROR;
+}
+
+/*
  *  Local wrapper on top of async connect that provides
  *  synchronos connect with timeout.
  */
@@ -397,12 +465,39 @@ static void connect_handle_port(const uevent_t* ev) {
             TLOGI("accept failed (%d)\n", rc);
             return;
         }
-        if (rc >= 0) {
-            close((handle_t)rc);
+        handle_t chan = rc;
+        struct tipc_test_connect_msg params = {};
+        rc = read_connect_msg(chan, &params);
+
+        if (chan >= 0) {
+            close(chan);
+        }
+
+        if (rc == ERR_CHANNEL_CLOSED) {
+            /*
+             * If the client closes the channel before sending the message, we
+             * fall back the old behavior and connect to a fixed set of ports.
+             * The accept test needs this case for its first test since it does
+             * not have a free handle available to send the connect message.
+             */
+            params.start_port_index = FIRST_FREE_HANDLE;
+            params.end_port_index = MAX_USER_HANDLES - 1;
+        } else if (rc != NO_ERROR) {
+            return;
+        }
+        if (params.start_port_index > params.end_port_index) {
+            TLOGI("invalid port range (%d, %d)\n", params.start_port_index,
+                  params.end_port_index);
+            return;
+        }
+        if (params.end_port_index > MAX_USER_HANDLES) {
+            TLOGI("invalid port range (%d, %d) - exceeds max user handles\n",
+                  params.start_port_index, params.end_port_index);
+            return;
         }
 
         /* but then issue a series of connect requests */
-        for (unsigned int i = FIRST_FREE_HANDLE; i < MAX_USER_HANDLES; i++) {
+        for (unsigned int i = params.start_port_index; i <= params.end_port_index; i++) {
             sprintf(path, "%s.port.accept%d", SRV_PATH_BASE, i);
             rc = sync_connect(path, 1000);
             close((handle_t)rc);
