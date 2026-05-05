@@ -19,6 +19,7 @@ MODULE := $(LOCAL_DIR)
 
 MODULE_SRCS := $(LOCAL_DIR)/tests.rs
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := service_manager_tests
 
 MODULE_LIBRARY_DEPS += \

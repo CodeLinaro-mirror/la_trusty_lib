@@ -21,6 +21,7 @@ MODULE := $(LOCAL_DIR)
 
 MODULE_AIDL_LANGUAGE := rust
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := trusty_binder_accessor
 
 MODULE_AIDL_PACKAGE := trusty/os

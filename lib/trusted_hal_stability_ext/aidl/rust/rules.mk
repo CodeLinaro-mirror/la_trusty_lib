@@ -21,6 +21,7 @@ AIDL_DIR := hardware/interfaces/security/see/ext/aidl
 
 MODULE_AIDL_FLAGS :=
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := android_hardware_security_see_ext
 
 MODULE_AIDL_LANGUAGE := rust

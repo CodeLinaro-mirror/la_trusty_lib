@@ -25,6 +25,7 @@ GATEKEEPER_AIDL_DIR = hardware/interfaces/gatekeeper/aidl/aidl_api/android.hardw
 KEYMINT_AIDL_DIR := hardware/interfaces/security/keymint/aidl
 SECURECLOCK_AIDL_DIR := hardware/interfaces/security/secureclock/aidl
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := android_hardware_gatekeeper
 
 MODULE_AIDL_LANGUAGE := rust

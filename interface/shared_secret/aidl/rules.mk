@@ -23,6 +23,7 @@ MODULE_AIDL_VERSION := 1
 
 SHARED_SECRET_AIDL_DIR = hardware/interfaces/security/sharedsecret/aidl/aidl_api/android.hardware.security.sharedsecret/$(MODULE_AIDL_VERSION)
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := android_hardware_security_sharedsecret
 
 MODULE_AIDL_LANGUAGE := rust

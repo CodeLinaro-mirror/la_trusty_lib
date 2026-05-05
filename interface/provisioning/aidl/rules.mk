@@ -22,6 +22,7 @@ MODULE_AIDL_FLAGS :=
 
 MODULE_AIDL_LANGUAGE := rust
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := android_trusty_provisioning
 
 MODULE_AIDL_PACKAGE := android/trusty/provisioning

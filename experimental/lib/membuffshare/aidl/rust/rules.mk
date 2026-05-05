@@ -19,6 +19,7 @@ MODULE := $(LOCAL_DIR)
 
 MEM_BUFF_AIDL_DIR = device/generic/trusty/custom_vm/memshare_vm/aidl
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := android_trusty_membuf
 
 MODULE_AIDL_LANGUAGE := rust

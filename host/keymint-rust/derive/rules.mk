@@ -19,6 +19,7 @@ MODULE := $(LOCAL_DIR)
 
 MODULE_SRCS := system/keymint/derive/src/lib.rs
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := kmr_derive
 
 MODULE_LIBRARY_DEPS += \

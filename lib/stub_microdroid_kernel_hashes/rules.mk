@@ -18,6 +18,7 @@ MODULE := $(LOCAL_DIR)
 
 MODULE_SRCS := $(LOCAL_DIR)/src/lib.rs
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := microdroid_kernel_hashes
 
 include make/library.mk
