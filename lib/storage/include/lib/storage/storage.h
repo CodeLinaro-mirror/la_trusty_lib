@@ -54,8 +54,6 @@
  */
 #define STORAGE_MAX_NAME_SIZE (STORAGE_MAX_NAME_LENGTH + 1 /* nul byte */)
 
-#define STORAGE_MAX_NAME_LENGTH_BYTES STORAGE_MAX_NAME_SIZE
-
 __BEGIN_CDECLS
 
 typedef handle_t storage_session_t;
