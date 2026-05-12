@@ -529,7 +529,7 @@ macro_rules! assert {
 
 /// Expects that a value matches the given pattern at runtime.
 ///
-/// Unlike [`core::assert_matches::assert_matches!`], this macro will not panic,
+/// Unlike [`core::assert_matches!`], this macro will not panic,
 /// but instead returns early from a test function.
 ///
 /// # Custom Messages
