@@ -27,12 +27,14 @@
 #include <lk/err_ptr.h>
 #include <lk/list.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <trusty_log.h>
 #include <uapi/err.h>
 #include <uapi/mm.h>
+#include <uapi/trusty_peer_id.h>
 
 #include "tipc_priv.h"
 
@@ -191,16 +193,35 @@ static void chan_event_handler_proc(const struct uevent* ev, void* chan_ctx) {
  *  Check if client is allowed to connect on specified port
  */
 static bool client_is_allowed(const struct tipc_port_acl* acl,
-                              const struct uuid* peer) {
+                              const struct trusty_peer_id* peer,
+                              size_t peer_len) {
     uint32_t i;
 
-    if (!acl->uuid_num)
+    if (!acl->uuid_num && !acl->peer_id_num)
         return true;
 
-    for (i = 0; i < acl->uuid_num; i++) {
-        if (memcmp(peer, acl->uuids[i], sizeof(*peer)) == 0) {
-            /* match */
-            return true;
+    if (peer->kind == TRUSTY_PEER_ID_KIND_UUID && acl->uuid_num > 0) {
+        assert(peer_len == sizeof(struct trusty_peer_id_uuid));
+        const struct uuid* peer_uuid =
+                &trusty_peer_id_to_trusty_peer_id_uuid(peer)->id;
+
+        for (i = 0; i < acl->uuid_num; i++) {
+            const struct uuid* allowed = acl->uuids[i];
+            if (memcmp(peer_uuid, allowed, sizeof(*peer_uuid)) == 0) {
+                /* matches one of the IDs in ACL's UUID list */
+                return true;
+            }
+        }
+    }
+
+    for (i = 0; i < acl->peer_id_num; i++) {
+        const struct trusty_peer_id_sized* allowed = acl->peer_ids[i];
+        if (allowed->peer_id.kind == peer->kind && allowed->size == peer_len) {
+            if (memcmp(peer->data, allowed->peer_id.data,
+                       peer_len - offsetof(struct trusty_peer_id, data)) == 0) {
+                /* matches one of the IDs in ACL's peer ID list */
+                return true;
+            }
         }
     }
 
@@ -213,15 +234,16 @@ static bool client_is_allowed(const struct tipc_port_acl* acl,
 static void handle_connect(struct tipc_port_ctx* port) {
     int rc;
     handle_t hchan;
-    struct trusty_peer_id_uuid peer = {
-            .kind = TRUSTY_PEER_ID_KIND_UUID,
-    };
+    struct trusty_peer_id_storage peer_storage;
+    uint32_t peer_len = sizeof(peer_storage);
+    struct trusty_peer_id* peer =
+            trusty_peer_id_storage_to_trusty_peer_id(&peer_storage);
     struct tipc_srv* srv = port->srv;
 
     TLOGD("Incoming connection on %s\n", port->cfg->name);
 
     /* incoming connection: accept it */
-    rc = accept(port->handle, &peer.id);
+    rc = accept2(port->handle, peer, &peer_len);
     if (rc < 0) {
         TLOGE("failed (%d) to accept on port %s\n", rc, port->cfg->name);
         goto err_accept;
@@ -235,13 +257,12 @@ static void handle_connect(struct tipc_port_ctx* port) {
     }
 
     /* do access control */
-    if (!client_is_allowed(port->cfg->acl, &peer.id)) {
+    if (!client_is_allowed(port->cfg->acl, peer, (size_t)peer_len)) {
         TLOGE("access denied on port %s\n", port->cfg->name);
         goto err_access;
     }
 
-    rc = tipc_add_connection(port, hchan, (struct trusty_peer_id*)&peer,
-                             sizeof(peer));
+    rc = tipc_add_connection(port, hchan, peer, peer_len);
     if (rc < 0) {
         goto err_tipc_add_connection;
     }

@@ -64,21 +64,28 @@ __BEGIN_CDECLS
 
 /**
  * struct tipc_port_acl - tipc port ACL descriptor
- * @flags:      a combination of IPC_PORT_ALLOW_XXX_CONNECT flags that will be
- *              directly passed to underlying port_create call.
- * @uuid_num:   number of entries in an array pointed by @uuids field
- * @uuids:      pointer to array of pointers to uuids of apps allowed to connect
- * @extra_data: pointer to extra data associated with this ACL structure, which
- *              can be used in application specific way.
+ * @flags:       a combination of IPC_PORT_ALLOW_XXX_CONNECT flags that will be
+ *               directly passed to underlying port_create call.
+ * @uuid_num:    number of entries in an array pointed by @uuids field
+ * @uuids:       pointer to array of pointers to uuids of apps allowed to
+ * connect
+ * @peer_id_num: number of entries in an array pointed by @peer_ids field
+ * @peer_ids:    pointer to array of pointers to peer ids of apps allowed to
+ *               connect
+ * @extra_data:  pointer to extra data associated with this ACL structure, which
+ *               can be used in application specific way.
  *
- * Note: @uuid_num parameter can be 0 to indicate that there is no filtering by
- * UUID and  connection from any client will be accepted. In this case @uuids
- * parameter is ignored and can be set NULL.
+ * Note: @uuid_num and @peer_id_num can both be 0 to indicate that there is no
+ * filtering by peer ID and connection from any client will be accepted. If
+ * either @uuid_num or @peer_id_num is zero, their corresponding array will be
+ * ignored and may be NULL.
  */
 struct tipc_port_acl {
     uint32_t flags;
     uint32_t uuid_num;
     const struct uuid** uuids;
+    uint32_t peer_id_num;
+    const struct trusty_peer_id_sized** peer_ids;
     const void* extra_data;
 };
 
