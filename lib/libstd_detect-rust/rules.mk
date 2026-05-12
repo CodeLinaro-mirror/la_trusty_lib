@@ -23,7 +23,7 @@ MODULE_SRCS := $(SRC_DIR)/src/lib.rs
 
 MODULE_CRATE_NAME := std_detect
 
-MODULE_RUST_EDITION := 2018
+MODULE_RUST_EDITION := 2024
 
 MODULE_RUSTFLAGS += \
 	--cfg 'feature="rustc-dep-of-std"' \

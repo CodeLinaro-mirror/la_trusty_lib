@@ -69,7 +69,7 @@ trait TryConvertVec {
 
 impl<T: Clone> TryConvertVec for T {
     #[inline]
-    default fn try_to_vec<A: Allocator>(s: &[Self], alloc: A) -> Result<Vec<Self, A>, AllocError> {
+    fn try_to_vec<A: Allocator>(s: &[Self], alloc: A) -> Result<Vec<Self, A>, AllocError> {
         struct DropGuard<'a, T, A: Allocator> {
             vec: &'a mut Vec<T, A>,
             num_init: usize,
@@ -103,25 +103,6 @@ impl<T: Clone> TryConvertVec for T {
             vec.set_len(s.len());
         }
         Ok(vec)
-    }
-}
-
-#[cfg(not(no_global_oom_handling))]
-impl<T: Copy> TryConvertVec for T {
-    #[inline]
-    fn try_to_vec<A: Allocator>(s: &[Self], alloc: A) -> Result<Vec<Self, A>, AllocError> {
-        let mut v = Vec::new_in(alloc);
-        // TODO: replace with try_with_capacity_in when
-        // https://github.com/rust-lang/rust/pull/86938 lands
-        v.try_reserve_exact(s.len()).or(Err(AllocError))?;
-        // SAFETY:
-        // allocated above with the capacity of `s`, and initialize to `s.len()` in
-        // ptr::copy_to_non_overlapping below.
-        unsafe {
-            s.as_ptr().copy_to_nonoverlapping(v.as_mut_ptr(), s.len());
-            v.set_len(s.len());
-        }
-        Ok(v)
     }
 }
 

@@ -49,6 +49,7 @@ MODULE_RUSTFLAGS += \
 	-A unused-variables \
 	-A non-fmt-panics \
 	-A deprecated \
+	-A unfulfilled_lint_expectations \
 
 # In rust 1.88.0, the compiler claims the functions erff128 and erfcf128 in
 # std/src/sys/cmath.rs are never used. Instead of patching the rust src, we can
