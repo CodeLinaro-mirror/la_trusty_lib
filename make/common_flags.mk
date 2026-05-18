@@ -87,8 +87,12 @@ MODULE_CFI_ENABLED := true
 endif
 
 ifdef USER_CFI_ENABLED
+ifeq (no_rust,$(USER_CFI_ENABLED))
+MODULE_CFI_ENABLED := $(if $(filter true,$(call TOBOOL,$(MODULE_IS_RUST))),false,true)
+else
 MODULE_CFI_ENABLED := $(call TOBOOL,$(USER_CFI_ENABLED))
-endif
+endif # USER_CFI_ENABLED == no_rust
+endif # defined(USER_CFI_ENABLED)
 endif # !MODULE_DISABLE_CFI
 
 ifeq (true,$(call TOBOOL,$(MODULE_CFI_ENABLED)))
