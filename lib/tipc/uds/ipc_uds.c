@@ -9,6 +9,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -183,7 +184,7 @@ int accept2(handle_t port_handle,
         if (ret != NO_ERROR) {
             goto err_after_accept;
         }
-        TLOGD("accept peer_id: kind=%d, size=%d\n", peer_id->kind,
+        TLOGD("accept peer_id: kind=%" PRIu64 ", size=%d\n", peer_id->kind,
               *peer_id_size_p);
     }
 
