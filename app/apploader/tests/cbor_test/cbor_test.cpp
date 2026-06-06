@@ -361,11 +361,17 @@ TEST(CborTest, EncodeArrayOfFakeBstrOverflows) {
 #else
 // Newer clang compilers, e.g. clang-r458507 15.0.1, have ASAN that
 // can detect stack overview in enc.encodeBstr(fake).
-// So this test will fail at that point with newer compilers.
-TEST(CborTest, EncodeArrayOfFakeBstrOverflows) __attribute__((no_sanitize("address"))) {
+// So this test will fail at that point with newer compilers. Preemptively add
+// UBSAN, since an adjacent technology (libcxx hardening) also flagged issues
+// here.
+TEST(CborTest, EncodeArrayOfFakeBstrOverflows)
+__attribute__((no_sanitize("address"), no_sanitize("undefined"))) {
 #endif
     cbor::VectorCborEncoder enc;
-    const std::span<const uint8_t> fake(static_cast<const uint8_t*>(nullptr),
+    // Note that an array is passed here, since libcxx hardening crashes when
+    // constructing a span from {nullptr, nonzero_size}.
+    const uint8_t arr[1] = {0};
+    const std::span<const uint8_t> fake(arr,
                                         std::numeric_limits<size_t>::max());
     enc.encodeArray([&](auto& enc) { enc.encodeBstr(fake); });
     EXPECT_EQ(enc.state(), cbor::VectorCborEncoder::State::kOverflowed);

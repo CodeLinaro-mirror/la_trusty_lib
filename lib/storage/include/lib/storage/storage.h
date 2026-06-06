@@ -24,7 +24,35 @@
 
 #include <interface/storage/storage.h>
 
-#define STORAGE_MAX_NAME_LENGTH_BYTES 159
+/**
+ * define STORAGE_MAX_NAME_LENGTH_LEGACY - the maximum length (as defined by
+ * strlen()) of a file name in API levels prior to 202604.
+ */
+#define STORAGE_MAX_NAME_LENGTH_LEGACY 158
+
+/**
+ * define STORAGE_MAX_NAME_LENGTH_202604 - the maximum length (as defined by
+ * strlen()) of a file name in API level 202604 and higher.
+ */
+#define STORAGE_MAX_NAME_LENGTH_202604 255
+
+/**
+ * define STORAGE_MAX_NAME_LENGTH - the maximum length (as defined by strlen())
+ * of a file name.
+ */
+#if TRUSTY_API_LEVEL < 202604
+#define STORAGE_MAX_NAME_LENGTH STORAGE_MAX_NAME_LENGTH_LEGACY
+#else
+#define STORAGE_MAX_NAME_LENGTH STORAGE_MAX_NAME_LENGTH_202604
+#endif
+
+/**
+ * define STORAGE_MAX_NAME_SIZE - the size required for a char array to contain
+ * a file name of maximum length.
+ *
+ * Includes space for a terminating NUL character.
+ */
+#define STORAGE_MAX_NAME_SIZE (STORAGE_MAX_NAME_LENGTH + 1 /* nul byte */)
 
 __BEGIN_CDECLS
 
@@ -47,10 +75,19 @@ struct storage_open_dir_state;
  *                              have occurred. Do not use this flag unless
  *                              accessing files where partial rollback of file
  *                              system state is acceptable.
+ * @STORAGE_OP_STAGE_IF_CHECKPOINT: if the underlying filesystem is
+ *                                  checkpointing, stage the pending changes to
+ *                                  be committed after checkpoint finishes and
+ *                                  before the first post-checkpoint commit (on
+ *                                  any filesystem). If the checkpoint is rolled
+ *                                  back, the changes will not be committed at
+ *                                  all. Only valid along with
+ *                                  @STORAGE_OP_COMPLETE.
  */
 #define STORAGE_OP_COMPLETE 0x1U
 #define STORAGE_OP_CHECKPOINT 0x2U
 #define STORAGE_OP_FS_REPAIRED_ACK 0x4U
+#define STORAGE_OP_STAGE_IF_CHECKPOINT 0x8U
 
 /**
  * storage_open_session() - Opens a storage session.
@@ -76,7 +113,7 @@ void storage_close_session(storage_session_t session);
  * @handle_p: pointer to location in which to store file handle in case of
  *            success
  * @name:     a null-terminated string identifier of the file to open.
- *            Cannot be more than STORAGE_MAX_NAME_LENGTH_BYTES in length.
+ *            strlen(@name) cannot be more than STORAGE_MAX_NAME_LENGTH.
  * @flags:    A bitmask consisting any storage_file_flag value or'ed together:
  * - STORAGE_FILE_OPEN_CREATE:           if this file does not exist, create it.
  * - STORAGE_FILE_OPEN_CREATE_EXCLUSIVE: when specified, opening file with
@@ -101,8 +138,9 @@ int storage_open_file(storage_session_t session,
  * storage_close_file() - Closes a file.
  * @handle: the file_handle_t retrieved from storage_open_file
  *
+ * Return: NO_ERROR on success, negative error code on failure.
  */
-void storage_close_file(file_handle_t handle);
+int storage_close_file(file_handle_t handle);
 
 /**
  * storage_move_file - Moves/renames a file.
@@ -246,6 +284,17 @@ int storage_get_file_size(file_handle_t handle, storage_off_t* size);
  * Return: 0 on success, negative error code on failure.
  */
 int storage_end_transaction(storage_session_t session, bool complete);
+
+/**
+ * storage_stage_transaction() - Stage current transaction to be committed after
+ * the current checkpoint completes. If there isn't one, commit the transaction
+ * normally.
+ *
+ * @session: the storage_session_t returned from a call to storage_open_session
+ *
+ * Return: 0 on success, negative error code on failure.
+ */
+int storage_stage_transaction(storage_session_t session);
 
 /**
  * storage_commit_checkpoint: Commit current transaction and add to checkpoint

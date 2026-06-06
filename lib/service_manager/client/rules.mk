@@ -19,6 +19,7 @@ MODULE := $(LOCAL_DIR)
 
 MODULE_SRCS := $(LOCAL_DIR)/src/lib.rs
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := service_manager
 
 MODULE_SDK_LIB_NAME := service_manager-rust
@@ -26,6 +27,7 @@ MODULE_SDK_LIB_NAME := service_manager-rust
 MODULE_LIBRARY_DEPS += \
 	frameworks/native/libs/binder/trusty/rust \
 	frameworks/native/libs/binder/trusty/rust/rpcbinder \
+	hardware/interfaces/security/see/devicestate/aidl \
 	trusty/user/app/sample/hwcryptohal/aidl/rust  \
 	trusty/user/base/interface/authmgr/rust \
 	trusty/user/base/interface/binder_accessor \

@@ -17,13 +17,13 @@ LOCAL_DIR := $(GET_LOCAL_DIR)
 
 MODULE := $(LOCAL_DIR)
 
-SRC_DIR = $(RUST_BINDIR)/../lib/rustlib/src/rust/library/stdarch/crates/std_detect
+SRC_DIR = $(RUST_BINDIR)/../lib/rustlib/src/rust/library/std_detect
 
 MODULE_SRCS := $(SRC_DIR)/src/lib.rs
 
 MODULE_CRATE_NAME := std_detect
 
-MODULE_RUST_EDITION := 2018
+MODULE_RUST_EDITION := 2024
 
 MODULE_RUSTFLAGS += \
 	--cfg 'feature="rustc-dep-of-std"' \

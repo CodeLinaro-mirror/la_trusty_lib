@@ -45,16 +45,6 @@ ifeq ($(MODULE_AIDL_LANGUAGE),)
 MODULE_AIDL_LANGUAGE := cpp
 endif
 
-ifeq ($(MODULE_AIDL_LANGUAGE),cpp)
-AIDL_EXT := cpp
-AIDL_HEADER_DIR := $(BUILDDIR)/include
-else ifeq ($(MODULE_AIDL_LANGUAGE),rust)
-AIDL_EXT := rs
-AIDL_HEADER_DIR :=
-else
-$(error "Unsupported AIDL language: $(MODULE_AIDL_LANGUAGE)")
-endif
-
 # TODO: this implies all sources are in MODULE_AIDL_PACKAGE or are subpackages
 # of MODULE_AIDL_PACKAGE; support multiple packages
 GET_AIDL_PACKAGE_ROOT = $(if $(MODULE_AIDL_PACKAGE),$(firstword $(subst $(MODULE_AIDL_PACKAGE), ,$1)),$(dir $1))
@@ -68,6 +58,19 @@ endif
 
 ifeq ($(AIDL_TOOL),)
 $(error No AIDL_TOOL. Please build the AIDL compiler or checkout the main-trusty branch)
+endif
+
+# The rules below require library BUILDDIR to be set
+include make/set_library_builddir.mk
+
+ifeq ($(MODULE_AIDL_LANGUAGE),cpp)
+AIDL_EXT := cpp
+AIDL_HEADER_DIR := $(BUILDDIR)/include
+else ifeq ($(MODULE_AIDL_LANGUAGE),rust)
+AIDL_EXT := rs
+AIDL_HEADER_DIR :=
+else
+$(error "Unsupported AIDL language: $(MODULE_AIDL_LANGUAGE)")
 endif
 
 MODULE_AIDL_INCLUDES ?=
@@ -99,6 +102,20 @@ GET_AIDL_HASH_FLAG = $(if $(filter-out 0 false,$(MODULE_AIDL_STABLE)),\
 		$(foreach hf,$(wildcard $(call GET_AIDL_PACKAGE_ROOT,$1)/.hash),$(shell tail -1 $(hf))),\
 		notfrozen),)
 
+AIDL_DEFINES := MODULE_AIDL_PACKAGE=\"$(call clean_defines,$(MODULE_AIDL_PACKAGE))\"
+AIDL_DEFINES += MODULE_AIDL_STABLE=\"$(call clean_defines,$(MODULE_AIDL_STABLE))\"
+AIDL_DEFINES += MODULE_AIDL_LANGUAGE=\"$(call clean_defines,$(MODULE_AIDL_LANGUAGE))\"
+AIDL_DEFINES += MODULE_AIDL_FLAGS=\"$(call clean_defines,$(MODULE_AIDL_FLAGS))\"
+AIDL_DEFINES += MODULE_AIDL_INCLUDES=\"$(call clean_defines,$(MODULE_AIDL_INCLUDES))\"
+AIDL_DEFINES += AIDL_HEADER_DIR=\"$(call clean_defines,$(AIDL_HEADER_DIR))\"
+
+AIDL_CONFIG := $(call TOBUILDDIR, $(MODULE))/aidlflags.config
+$(AIDL_CONFIG): AIDL_DEFINES:=$(AIDL_DEFINES)
+$(AIDL_CONFIG): MODULE:=$(MODULE)
+$(AIDL_CONFIG): configheader
+	@$(call INFO_DONE,$(MODULE),generating module aidlflags.config, $@)
+	@$(call MAKECONFIGHEADER,$@,AIDL_DEFINES)
+
 # TODO: support multiple, disparate packages; for AIDL interfaces with package paths,
 # the output directory for the tool should be at the root of
 # the package path. The compiler creates one subdirectory
@@ -115,7 +132,7 @@ $(AIDL_SRCS): MODULE_AIDL_LANGUAGE := $(MODULE_AIDL_LANGUAGE)
 $(AIDL_SRCS): MODULE_AIDL_PACKAGE := $(MODULE_AIDL_PACKAGE)
 $(AIDL_SRCS): MODULE_AIDL_STABLE := $(MODULE_AIDL_STABLE)
 $(AIDL_SRCS): MODULE := $(MODULE)
-$(AIDL_SRCS): $(BUILDDIR)/%.$(AIDL_EXT): %.aidl $(AIDL_TOOL) $(AIDL_HASHES)
+$(AIDL_SRCS): $(BUILDDIR)/%.$(AIDL_EXT): %.aidl $(AIDL_TOOL) $(AIDL_HASHES) $(AIDL_CONFIG)
 	@$(MKDIR)
 	@if [ -n "$(AIDL_HEADER_DIR)" ]; then mkdir -p $(AIDL_HEADER_DIR); fi
 	@$(call ECHO,$(MODULE),generating from AIDL,$@)
@@ -162,9 +179,15 @@ MODULE_LIBRARY_DEPS += \
 	frameworks/native/libs/binder/trusty/rust \
 	$(call FIND_CRATE,async-trait) \
 	$(call FIND_CRATE,lazy_static) \
+	$(call FIND_CRATE,static_assertions) \
+	$(call FIND_CRATE,zerocopy) \
+	$(call FIND_CRATE,zerocopy-derive) \
 
 # Disable all lints for auto-generated Rust sources
 MODULE_RUSTFLAGS += --cap-lints allow
+
+# Trusty uses the stdlib
+MODULE_RUSTFLAGS += --cfg 'feature="std"'
 
 MODULE_SRCS += $(AIDL_ROOT_RS)
 MODULE_EXPORT_SRCDEPS += $(AIDL_ROOT_RS)
@@ -186,3 +209,5 @@ AIDL_HASHES :=
 AIDL_HEADER_DIR :=
 AIDL_SRCS :=
 AIDL_ROOT_RS :=
+AIDL_DEFINES :=
+AIDL_CONFIG :=

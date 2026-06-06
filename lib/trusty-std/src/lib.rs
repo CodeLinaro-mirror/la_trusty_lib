@@ -31,7 +31,6 @@
 #![allow(internal_features)]
 #![feature(allocator_api)]
 #![feature(alloc_error_handler)]
-#![feature(alloc_layout_extra)]
 #![feature(cfg_version)]
 #![feature(core_intrinsics)]
 // min_specialization is only used to optimize CString::try_new(), so we can

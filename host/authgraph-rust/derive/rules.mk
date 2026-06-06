@@ -19,6 +19,7 @@ MODULE := $(LOCAL_DIR)
 
 MODULE_SRCS := system/authgraph/derive/src/lib.rs
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := authgraph_derive
 
 MODULE_LIBRARY_DEPS += \

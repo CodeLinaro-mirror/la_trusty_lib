@@ -69,6 +69,13 @@ static inline uint32_t _to_msg_flags(uint32_t opflags) {
         msg_flags |= STORAGE_MSG_FLAG_FS_REPAIRED_ACK;
     }
 
+    if (opflags & STORAGE_OP_STAGE_IF_CHECKPOINT) {
+        if ((msg_flags & STORAGE_MSG_FLAG_TRANSACT_COMPLETE) == 0) {
+            TLOGE("STORAGE_OP_STAGE_IF_CHECKPOINT only valid when completing a transaction\n");
+        }
+        msg_flags |= STORAGE_MSG_FLAG_STAGE_IF_CHECKPOINT;
+    }
+
     return msg_flags;
 }
 
@@ -300,7 +307,7 @@ int storage_open_file(storage_session_t session,
     return NO_ERROR;
 }
 
-void storage_close_file(file_handle_t fh) {
+int storage_close_file(file_handle_t fh) {
     struct storage_msg msg = {.cmd = STORAGE_FILE_CLOSE};
     struct storage_file_close_req req = {.handle = _to_handle(fh)};
     struct iovec tx[2] = {{&msg, sizeof(msg)}, {&req, sizeof(req)}};
@@ -311,6 +318,7 @@ void storage_close_file(file_handle_t fh) {
     if (rc < 0) {
         TLOGE("close file failed (%d)\n", (int)rc);
     }
+    return (int)rc;
 }
 
 int storage_move_file(storage_session_t session,
@@ -465,7 +473,7 @@ int storage_read_dir(storage_session_t session,
             TLOGE("got invalid filename size %zd >= %zd\n", name_size, rem);
             return ERR_IO;
         }
-        if (name_size >= name_out_size) {
+        if (name_size > name_out_size) {
             return ERR_NOT_ENOUGH_BUFFER;
         }
         strcpy(name, item->name);
@@ -621,15 +629,27 @@ int storage_get_file_size(file_handle_t fh, storage_off_t* size_p) {
     return NO_ERROR;
 }
 
-int storage_end_transaction(storage_session_t session, bool complete) {
+static int storage_end_transaction_etc(storage_session_t session,
+                                       bool complete,
+                                       bool stage_if_checkpoint) {
     struct storage_msg msg = {
             .cmd = STORAGE_END_TRANSACTION,
-            .flags = complete ? STORAGE_MSG_FLAG_TRANSACT_COMPLETE : 0,
+            .flags = (complete ? STORAGE_MSG_FLAG_TRANSACT_COMPLETE : 0) |
+                     (stage_if_checkpoint ? STORAGE_MSG_FLAG_STAGE_IF_CHECKPOINT
+                                          : 0),
     };
     struct iovec iov = {&msg, sizeof(msg)};
 
     ssize_t rc = send_reqv(session, &iov, 1, &iov, 1);
     return (int)check_response(&msg, rc);
+}
+
+int storage_end_transaction(storage_session_t session, bool complete) {
+    return storage_end_transaction_etc(session, complete, false);
+}
+
+int storage_stage_transaction(storage_session_t session) {
+    return storage_end_transaction_etc(session, true, true);
 }
 
 int storage_commit_checkpoint(storage_session_t session) {

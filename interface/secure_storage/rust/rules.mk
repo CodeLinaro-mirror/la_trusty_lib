@@ -28,6 +28,7 @@ MODULE_AIDL_FLAGS := \
 
 MODULE_AIDL_LANGUAGE := rust
 
+MODULE_RUST_EDITION := 2021
 MODULE_CRATE_NAME := android_hardware_security_see_storage
 
 MODULE_AIDL_PACKAGE := android/hardware/security/see/storage

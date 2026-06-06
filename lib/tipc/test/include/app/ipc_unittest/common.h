@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 /* Expected limits: should be in sync with kernel settings */
 #define USER_BASE_HANDLE 1000  /* first user handle id */
 #define MAX_USER_HANDLES IPC_MAX_HANDLES
@@ -27,5 +29,22 @@
 
 #define MSEC 1000000ULL
 #define SRV_PATH_BASE "com.android.ipc-unittest"
+
+/**
+ * struct tipc_test_connect_msg - Message to be sent to the connect service.
+ * @start_port_index: The starting port index for the service to connect back
+ *                    to, inclusive.
+ * @end_port_index: The ending port index for the service to connect back to,
+ *                  inclusive.
+ *
+ * This message is used by the accept tests to tell the connect service which
+ * ports to connect back to. If the client closes the channel before sending the
+ * message, the connect service will fall back to the old behavior and connect
+ * to the hardcoded port range FIRST_FREE_HANDLE to MAX_USER_HANDLES - 1.
+ */
+struct tipc_test_connect_msg {
+    uint32_t start_port_index;
+    uint32_t end_port_index;
+};
 
 #include <trusty_log.h>

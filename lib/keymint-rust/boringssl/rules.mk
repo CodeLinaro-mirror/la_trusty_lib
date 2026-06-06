@@ -22,6 +22,7 @@ MODULE_SRCS := system/keymint/boringssl/src/lib.rs
 MODULE_CRATE_NAME := kmr_crypto_boring
 
 MODULE_RUSTFLAGS += \
+	--cfg 'feature="nightly"' \
 	--cfg 'soong' \
 
 MODULE_LIBRARY_EXPORTED_DEPS += \
