@@ -324,41 +324,57 @@ err_send_get_memory:
     return resp_error;
 }
 
+/* Relocate ELF and manifest sections within the passed package structure.
+ *
+ * Moves the ELF to the start of the package buffer and zero-pads it to the
+ * next page boundary. The manifest is then moved to the page immediately
+ * following the padded ELF. This ensures the two sections do not share a page.
+ *
+ * This function only handles packages where the manifest follows the ELF
+ * section in memory, which is how packages are currently constructed.
+ *
+ * @param package      Pointer to the package buffer.
+ * @param package_size Size of the package buffer memory area, page aligned.
+ * @param pkg_meta     Description of the package structure; updated on return.
+ *
+ * @return true if successful, false otherwise.
+ */
 static bool apploader_relocate_package(
         uint8_t* package,
+        uint64_t package_size,
         struct apploader_package_metadata* pkg_meta) {
-    if (pkg_meta->elf_start > pkg_meta->manifest_start) {
-        /*
-         * For now, we only support input files where the ELF precedes
-         * the manifest. The current file format follows this rule.
-         */
+    const uint64_t unaligned_elf_size = pkg_meta->elf_size;
+    const uint64_t page_size = getauxval(AT_PAGESZ);
+    const uint64_t aligned_elf_size = round_up(unaligned_elf_size, page_size);
+    uint64_t total_layout_size;
+
+    /* Ensure the final layout can fit the passed package memory */
+    if (__builtin_add_overflow(aligned_elf_size, pkg_meta->manifest_size,
+                               &total_layout_size) ||
+        total_layout_size > package_size) {
         return false;
     }
 
-    uint64_t unaligned_elf_size = pkg_meta->elf_size;
-    uint64_t page_size = getauxval(AT_PAGESZ);
-    /* ELF comes first, move it to offset 0 */
-    memmove(package, pkg_meta->elf_start, unaligned_elf_size);
-    pkg_meta->elf_start = package;
-    pkg_meta->elf_size = round_up(unaligned_elf_size, page_size);
-
-    if (pkg_meta->elf_size > unaligned_elf_size) {
-        /*
-         * There is a gap between ELF and manifest, zero it because it will
-         * probably be used for .bss
-         */
-        memset(package + unaligned_elf_size, 0,
-               pkg_meta->elf_size - unaligned_elf_size);
+    /* Only handle packages where the ELF precedes the manifest */
+    if (pkg_meta->elf_start >= pkg_meta->manifest_start) {
+        return false;
     }
 
-    /*
-     * Then move the manifest just after; the manifest starts
-     * on the page immediately after the ELF file (elf_size is page-aligned
-     * by the round_up call above), so the two never share a page
-     */
-    uint8_t* new_manifest_start = package + pkg_meta->elf_size;
+    /* Move ELF to buffer start */
+    memmove(package, pkg_meta->elf_start, unaligned_elf_size);
+
+    /* Move the manifest to the page immediately after the padded ELF */
+    uint8_t* new_manifest_start = package + aligned_elf_size;
     memmove(new_manifest_start, pkg_meta->manifest_start,
             pkg_meta->manifest_size);
+
+    /* Zero any gap between ELF and manifest; it may be used as .bss */
+    memset(package + unaligned_elf_size, 0,
+           aligned_elf_size - unaligned_elf_size);
+
+    /* Update the metadata with the new layout */
+    pkg_meta->elf_start = package;
+    pkg_meta->elf_size = aligned_elf_size;
     pkg_meta->manifest_start = new_manifest_start;
 
     return true;
@@ -461,7 +477,7 @@ static int apploader_handle_cmd_load_app(handle_t chan,
         goto err_no_load;
     }
 
-    if (!apploader_relocate_package(package, &pkg_meta)) {
+    if (!apploader_relocate_package(package, aligned_size, &pkg_meta)) {
         TLOGE("Failed to relocate package contents in memory\n");
         resp_error = APPLOADER_ERR_VERIFICATION_FAILED;
         goto err_no_load;

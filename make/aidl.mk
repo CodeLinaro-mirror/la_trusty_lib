@@ -146,9 +146,11 @@ MODULE_SRCS += $(AIDL_SRCS)
 
 # AIDL generates .cpp files which depend on the binder and C++ modules
 ifeq ($(call TOBOOL,$(TRUSTY_NEW_MODULE_SYSTEM)),false)
-MODULE_DEPS += \
-	trusty/kernel/lib/libcxx-trusty \
-	frameworks/native/libs/binder/trusty/kernel
+ifeq ($(call TOBOOL,$(TRUSTY_USERSPACE)),false)
+$(error Aidl modules are only supported for Trusty userspace.)
+else
+$(error TRUSTY_USERSPACE is not supported with the old module system.)
+endif
 else
 MODULE_LIBRARY_DEPS += \
 	trusty/user/base/lib/libstdc++-trusty \
