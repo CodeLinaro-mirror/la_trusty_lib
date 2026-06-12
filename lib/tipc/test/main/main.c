@@ -2850,16 +2850,21 @@ TEST_P(ipc_param, tipc_send_recv_1) {
     EXPECT_EQ(0, rc, "tipc_connect");
     EXPECT_GT_ZERO(h, "tipc_connect");
 
-    /* send/receive zero length message */
-    rc = tipc_send1(h, NULL, 0);
-    EXPECT_EQ(0, rc, "tipc_send_one");
+    if (_state->test_param == TIPC_TEST_PARAMETER_LOCAL) {
+        /*
+         * on local connections only: send/receive zero length message
+         * remote connections (e.g. vsock) do not necessarily support
+         * empty messages
+         */
+        rc = tipc_send1(h, NULL, 0);
+        EXPECT_EQ(0, rc, "tipc_send_one");
 
-    rc = wait(h, &evt, INFINITE_TIME);
-    EXPECT_EQ(0, rc, "wait for reply");
+        rc = wait(h, &evt, INFINITE_TIME);
+        EXPECT_EQ(0, rc, "wait for reply");
 
-    rc = tipc_recv1(h, 0, rx_buf, sizeof(rx_buf));
-    EXPECT_EQ(0, rc, "tipc_recv_one");
-
+        rc = tipc_recv1(h, 0, rx_buf, sizeof(rx_buf));
+        EXPECT_EQ(0, rc, "tipc_recv_one");
+    }
     /* send/receive normal message: should succeed */
     memset(tx_buf, 0x55, sizeof(tx_buf));
     memset(rx_buf, 0xaa, sizeof(rx_buf));
