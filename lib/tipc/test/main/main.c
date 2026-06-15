@@ -1973,6 +1973,31 @@ TEST(IPC_LOCAL, hset_add_deeply_nested) {
         }
     }
 
+    for (size_t i = 0; i < hsets_added_top_down - 1; i++) {
+        /*
+         * Add hsets[[(i + 2)..(hsets_added_top_down - 1)]] to hsets[i]. The
+         * same handle set can be added to multiple handle sets as long as it
+         * it does not create a cycle or add the same handle (dup is allowed)
+         * to the same handle set.
+         */
+        for (size_t j = i + 2; j < hsets_added_top_down; j++) {
+            evt.handle = hsets[j];
+            rc = handle_set_ctrl(hsets[i], HSET_ADD, &evt);
+            EXPECT_EQ(0, rc, "add hset %zu to hset %zu (no cycle)", j, i);
+        }
+    }
+
+    /*
+     * Trigger a notify traversal by calling HSET_MOD on the deepest entry in
+     * the chain. The kernel currently triggers an unconditional notify on all
+     * entries in the handle set when HSET_MOD is called. If this changes then
+     * this test will need to change to add a real event to the handle set to
+     * get the same effect.
+     */
+    evt.handle = hsets[hsets_added_top_down];
+    rc = handle_set_ctrl(hsets[hsets_added_top_down - 1], HSET_MOD, &evt);
+    EXPECT_EQ(0, rc, "hset mod top down with duplicate paths");
+
     for (size_t i = 0; i < hsets_added_top_down; i++) {
         /*
          * Remove hsets[i + 1] from hsets[i] so we can test adding again in the
@@ -1994,6 +2019,18 @@ TEST(IPC_LOCAL, hset_add_deeply_nested) {
             rc = handle_set_ctrl(hsets[i], HSET_DEL, &evt);
             EXPECT_EQ(ERR_NOT_FOUND, rc,
                       "remove hset %zu from hset %zu (was cycle)", j, i);
+        }
+    }
+
+    for (size_t i = 0; i < hsets_added_top_down - 1; i++) {
+        /*
+         * Remove hsets[[(i + 2)..(hsets_added_top_down - 1)]] from hsets[i].
+         */
+        for (size_t j = i + 2; j < hsets_added_top_down; j++) {
+            evt.handle = hsets[j];
+            rc = handle_set_ctrl(hsets[i], HSET_DEL, &evt);
+            EXPECT_EQ(0, rc, "remove hset %zu from hset %zu (was not cycle)", j,
+                      i);
         }
     }
 
@@ -3159,21 +3196,16 @@ TEST_P(ipc_param, tipc_send_recv_1) {
     EXPECT_EQ(0, rc, "tipc_connect");
     EXPECT_GT_ZERO(h, "tipc_connect");
 
-    if (_state->test_param == TIPC_TEST_PARAMETER_LOCAL) {
-        /*
-         * on local connections only: send/receive zero length message
-         * remote connections (e.g. vsock) do not necessarily support
-         * empty messages
-         */
-        rc = tipc_send1(h, NULL, 0);
-        EXPECT_EQ(0, rc, "tipc_send_one");
+    /* send/receive zero length message */
+    rc = tipc_send1(h, NULL, 0);
+    EXPECT_EQ(0, rc, "tipc_send_one");
 
-        rc = wait(h, &evt, INFINITE_TIME);
-        EXPECT_EQ(0, rc, "wait for reply");
+    rc = wait(h, &evt, INFINITE_TIME);
+    EXPECT_EQ(0, rc, "wait for reply");
 
-        rc = tipc_recv1(h, 0, rx_buf, sizeof(rx_buf));
-        EXPECT_EQ(0, rc, "tipc_recv_one");
-    }
+    rc = tipc_recv1(h, 0, rx_buf, sizeof(rx_buf));
+    EXPECT_EQ(0, rc, "tipc_recv_one");
+
     /* send/receive normal message: should succeed */
     memset(tx_buf, 0x55, sizeof(tx_buf));
     memset(rx_buf, 0xaa, sizeof(rx_buf));
