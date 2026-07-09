@@ -22,6 +22,7 @@ TRUSTY_BUILTIN_USER_TASKS += \
 
 TRUSTY_RUST_USER_TESTS += \
 	packages/modules/Virtualization/libs/dice/open_dice/tests \
+	trusty/user/base/experimental/lib/dmaimporter/rust \
 	trusty/user/base/lib/hwkey/rust \
 	trusty/user/base/lib/hwbcc/rust \
 	trusty/user/base/lib/hwwsk/rust \

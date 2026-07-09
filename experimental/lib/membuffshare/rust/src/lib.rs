@@ -27,6 +27,8 @@ use std::sync::{LazyLock, Mutex};
 use thiserror::Error;
 use tipc::Handle;
 
+pub use dma_mem_importer::BufferType;
+
 #[derive(Error, Debug)]
 pub enum MemBufferVmServiceError {
     #[error("failed allocate memory")]
@@ -80,6 +82,8 @@ type TokenKey = SecureTokenKey;
 struct Token {
     key: TokenKey,
     handle: Handle,
+    ipa: u64,
+    len_bytes: u64,
 }
 
 // We are using a vector to store our tokens/handle pairs and then perform a search when presented
@@ -93,14 +97,28 @@ impl TokenList {
     }
 
     /// Adds a new token/handle pair to the list
-    fn append(&mut self, key: TokenKey, handle: Handle) -> Result<(), MemBufferVmServiceError> {
+    fn append(
+        &mut self,
+        key: TokenKey,
+        handle: Handle,
+        ipa: u64,
+        len_bytes: u64,
+    ) -> Result<(), MemBufferVmServiceError> {
         self.0.try_reserve(1).map_err(|_| {
             log::error!("couldn't reserve space for token");
             MemBufferVmServiceError::AllocationError
         })?;
-        let token = Token { key, handle };
+        let token = Token { key, handle, ipa, len_bytes };
         self.0.push(token);
         Ok(())
+    }
+
+    fn get_object_ipa_size(&self, key: TokenKey) -> Result<(u64, u64), MemBufferVmServiceError> {
+        let token = self.0.iter().find(|element| element.key == key).ok_or_else(|| {
+            log::error!("didn't find token: {:?}", key);
+            MemBufferVmServiceError::NotFound
+        })?;
+        Ok((token.ipa, token.len_bytes))
     }
 
     /// Given a key, it searchs for the corresponding handle and returns a duplicate of it. This
@@ -238,6 +256,24 @@ impl MemoryBufferContext {
         Ok(pfd)
     }
 
+    pub fn get_memory_object_type(token: &[u8]) -> Result<BufferType, MemBufferVmServiceError> {
+        let token: TokenKey = token.try_into().map_err(|_| {
+            log::error!("provided token key is not valid");
+            MemBufferVmServiceError::BadParameter
+        })?;
+        let (ipa, len) = DEVICE_KEY_OBJECT
+            .lock()
+            .map_err(|_| {
+                log::error!("device key object Mutex is poisoned");
+                MemBufferVmServiceError::BadState
+            })?
+            .get_object_ipa_size(token)?;
+        dma_mem_importer::get_memory_range_object_type(ipa, len).map_err(|e| {
+            log::error!("Couldn't get memory object type: {:?}", e);
+            MemBufferVmServiceError::BadParameter
+        })
+    }
+
     fn new_binder(memory_token: TokenKey, ipa: u64) -> Strong<dyn IMemoryBufferContext> {
         let context = MemoryBufferContext { memory_token: Mutex::new(Some(memory_token)), ipa };
         BnMemoryBufferContext::new_binder(context, binder::BinderFeatures::default())
@@ -330,7 +366,7 @@ impl IMemoryBufferShareVm for MemoryBufferShareVm {
                 Some(c"Mutex is poisoned"),
             )
         })?;
-        guard.append(token, dma_buff).map_err(|_| {
+        guard.append(token, dma_buff, ipa, size_bytes).map_err(|_| {
             log::error!("couldn't add new token");
             binder::Status::new_exception(
                 binder::ExceptionCode::ILLEGAL_STATE,

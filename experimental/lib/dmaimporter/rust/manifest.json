@@ -1,0 +1,6 @@
+{
+    "app_name": "dma_mem_importer_lib",
+    "uuid": "5273fe9c-57da-4d1b-b6a0-55d8d66c2c28",
+    "min_heap": 8192,
+    "min_stack": 8192
+}
