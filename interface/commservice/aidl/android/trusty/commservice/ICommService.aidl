@@ -22,4 +22,7 @@ package android.trusty.commservice;
 interface ICommService {
     /* send byte buffer, receive byte buffer */
     byte[] execute_transact(in byte[] request);
+
+    /* echo the payload */
+    byte[] echo(in byte[] payload);
 }
