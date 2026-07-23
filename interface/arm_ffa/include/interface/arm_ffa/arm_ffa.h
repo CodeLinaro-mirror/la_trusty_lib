@@ -359,6 +359,12 @@ struct ffa_mem_relinquish_descriptor {
 STATIC_ASSERT(sizeof(struct ffa_mem_relinquish_descriptor) == 16);
 
 /**
+ * FFA_FEAT_NOTIFICATION_PENDING_INT - the feature ID for the notification
+ * pending interrupt.
+ */
+#define FFA_FEAT_NOTIFICATION_PENDING_INT 1
+
+/**
  * typedef ffa_features2_t - FFA_FEATURES values returned in w2
  *
  * * @FFA_FEATURES2_RXTX_MAP_BUF_SIZE_MASK
