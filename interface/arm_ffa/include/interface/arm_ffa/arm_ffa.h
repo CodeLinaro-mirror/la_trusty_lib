@@ -359,6 +359,12 @@ struct ffa_mem_relinquish_descriptor {
 STATIC_ASSERT(sizeof(struct ffa_mem_relinquish_descriptor) == 16);
 
 /**
+ * FFA_FEAT_NOTIFICATION_PENDING_INT - the feature ID for the notification
+ * pending interrupt.
+ */
+#define FFA_FEAT_NOTIFICATION_PENDING_INT 1
+
+/**
  * typedef ffa_features2_t - FFA_FEATURES values returned in w2
  *
  * * @FFA_FEATURES2_RXTX_MAP_BUF_SIZE_MASK
@@ -920,6 +926,107 @@ enum ffa_error {
  * * w1/x1-w5/x5:    See opcode in w0.
  */
 #define SMC_FC_FFA_MEM_FRAG_TX SMC_FASTCALL_NR_SHARED_MEMORY(0x7B)
+
+/**
+ * SMC_FC_FFA_NOTIFICATION_BIND - SMC opcode to bind a notification bitmap to a
+ *                                particular endpoint
+ *
+ * Register arguments:
+ *
+ * * w1:     Sender ID in bit[31:16], receiver ID in [15:0]
+ * * w2:     Notification Flags.
+ *           bit[0]    : Notifications in the bitmap are per-vCPU.
+ *           bit[31:1] : Reserved (SBZ).
+ * * w3:     Bits[31:0] of the bitmap with bits set to identify the
+ *           notifications the sender is allowed to signal.
+ * * w4:     Bits[63:32] of the notification bitmap.
+ * * w5-w7:  Reserved (SBZ).
+ */
+#define SMC_FC_FFA_NOTIFICATION_BIND SMC_FASTCALL_NR_SHARED_MEMORY(0x7F)
+
+/**
+ * SMC_FC_FFA_NOTIFICATION_UNBIND - SMC opcode to unbind a notification bitmap
+ *                                  from a particular endpoint
+ *
+ * Register arguments:
+ *
+ * * w1:     Sender ID in bit[31:16], receiver ID in [15:0]
+ * * w2:     Reserved (SBZ).
+ * * w3:     Bits[31:0] of the bitmap with bits set to identify the
+ *           notifications the sender is now allowed to signal.
+ * * w4:     Bits[63:32] of the notification bitmap.
+ * * w5-w7:  Reserved (SBZ).
+ */
+#define SMC_FC_FFA_NOTIFICATION_UNBIND SMC_FASTCALL_NR_SHARED_MEMORY(0x80)
+
+/**
+ * SMC_FC_FFA_NOTIFICATION_SET - SMC opcode to set a previously bound
+                                 notification
+ *
+ * Register arguments:
+ *
+ * * w1:     Sender ID in bit[31:16], receiver ID in [15:0]
+ * * w2:     Notification Flags.
+ *           bit[0]     : Notifications in the bitmap are per-vCPU (usually
+ unsupported).
+ *           bit[1]     : Delay Schedule Receiver interrupt.
+ *           bit[15:2]  : Reserved (MBZ).
+ *           bit[31:16] : Receiver vCPU ID when bit[0] is set.
+ * * w3:     Bits[31:0] of the bitmap with bits set to identify the
+ *           notifications which must be signaled to the receiver.
+ * * w4:     Bits[63:32] of the notification bitmap.
+ * * w5-w7:  Reserved (SBZ).
+ *
+ * Return:
+ * * w0:     &SMC_FC_FFA_SUCCESS
+ *
+ * or
+ *
+ * * w0:     &SMC_FC_FFA_ERROR
+ * * w2:     %FFA_ERROR_INVALID_PARAMETERS if the partition ID is not recognized
+ *           %FFA_ERROR_NOT_SUPPORTED if the operation is not implemented
+ *           %FFA_ERROR_DENIED if sender is not permitted to signal a
+ *           notification
+ *           %FFA_ERROR_ABORTED if the receiver ran into an unexpected error
+ */
+#define SMC_FC_FFA_NOTIFICATION_SET SMC_FASTCALL_NR_SHARED_MEMORY(0x81)
+
+/**
+ * SMC_FC_FFA_NOTIFICATION_GET - SMC opcode to get notifications
+ *
+ * Register arguments:
+ *
+ * * w1:     Sender ID in bit[31:16], receiver ID in [15:0]
+ * * w2:     Notification Flags.
+ *           bit[0]     : Return bitmap for notifications pended by SPs.
+ *           bit[1]     : Return bitmap for notifications pended by VMs.
+ *           bit[2]     : Return bitmap for notifications pended by the SPM.
+ *           bit[3]     : Return bitmap for notifications pended by the
+ * Hypervisor. bit[31:4]  : Reserved (SBZ).
+ * * w3-w7:  Reserved (SBZ).
+ *
+ * Return:
+ * * w0:     &SMC_FC_FFA_SUCCESS
+ * * w2:     Bits[31:0] of the bitmap with bits set to identify the
+ *           notifications that the SPs are signaling.
+ * * w3:     Bits[63:32] of the SP notification bitmap.
+ * * w4:     Bits[31:0] of the bitmap with bits set to identify the
+ *           notifications that the VMs are signaling.
+ * * w5:     Bits[63:32] of the VM notification bitmap.
+ * * w6:     The bitmap with bits set to identify the
+ *           notifications that the SPM is signaling.
+ * * w7:     The bitmap with bits set to identify the
+ *           notifications that the Hypervisor is signaling.
+ *
+ * or
+ *
+ * * w0:     &SMC_FC_FFA_ERROR
+ * * w2:     %FFA_ERROR_INVALID_PARAMETERS if the partition ID or flags are not
+ *           recognized
+             %FFA_ERROR_NOT_SUPPORTED if the operation is not implemented
+ *           %FFA_ERROR_DENIED if sender is not allowed to invoke this API
+ */
+#define SMC_FC_FFA_NOTIFICATION_GET SMC_FASTCALL_NR_SHARED_MEMORY(0x82)
 
 /**
  * SMC_FC_FFA_CONSOLE_LOG - SMC opcode to log to console
