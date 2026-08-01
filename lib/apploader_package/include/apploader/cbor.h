@@ -19,6 +19,7 @@
 #include <cassert>
 #include <cstring>
 #include <map>
+#include <new>
 #include <optional>
 #include <span>
 #include <string>
