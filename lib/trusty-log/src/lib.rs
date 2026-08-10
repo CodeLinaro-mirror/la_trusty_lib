@@ -19,7 +19,7 @@
 //! Logs to stderr based on a compile-time configured log level.
 
 use log::{Level, Log, Metadata, Record};
-use std::io::{stderr, Write};
+use std::io::{Result, Write, stderr};
 use std::sync::OnceLock;
 
 /// Gets the log level based on the `debug_level`.
@@ -39,7 +39,7 @@ macro_rules! get_debug_level {
 /// # Examples
 ///
 /// ```
-/// fn log_function(record: &log::Record) -> String {
+/// fn log_function(record: &log::Record, writer: &mut dyn Write) -> Result<()> {
 ///     let line = match record.line() {
 ///         Some(line) => line,
 ///         None => 0,
@@ -48,10 +48,10 @@ macro_rules! get_debug_level {
 ///         Some(file) => file,
 ///         None => "unknown file",
 ///     };
-///     format!("{}: MyApp - {}:{} {}\n", record.level(), file, line, record.args())
+///     writer.write_fmt(format_args!("{}: MyApp - {}:{} {}\n", record.level(), file, line, record.args()))
 /// }
 /// ```
-type FormatFn = Box<dyn Fn(&log::Record) -> String + Sync + Send>;
+type FormatFn = Box<dyn Fn(&log::Record, &mut dyn Write) -> Result<()> + Sync + Send>;
 
 /// Structure used to modify the logger behavior. It is based on the Android logger configuration
 /// and implements a subset of its functionality.
@@ -83,7 +83,7 @@ impl TrustyLoggerConfig {
 
     pub fn format<F>(mut self, format: F) -> Self
     where
-        F: Fn(&log::Record) -> String + Sync + Send + 'static,
+        F: Fn(&log::Record, &mut dyn Write) -> Result<()> + Sync + Send + 'static,
     {
         self.custom_format = Some(Box::new(format));
         self
@@ -115,19 +115,19 @@ impl Log for TrustyLogger {
 
     fn log(&self, record: &Record) {
         if self.enabled(record.metadata()) {
-            let message_to_print = match &self.config.custom_format {
-                Some(log_function) => log_function(record),
-                None => default_log_function(record),
+            let mut err_stream = stderr();
+            let _ = match &self.config.custom_format {
+                Some(log_function) => log_function(record, &mut err_stream),
+                None => default_log_function(record, &mut err_stream),
             };
-            let _ = stderr().write(message_to_print.as_bytes());
         }
     }
 
     fn flush(&self) {}
 }
 
-fn default_log_function(record: &Record) -> String {
-    format!("{} - {}\n", record.level(), record.args())
+fn default_log_function(record: &Record, writer: &mut dyn Write) -> Result<()> {
+    writer.write_fmt(format_args!("{} - {}\n", record.level(), record.args()))
 }
 
 static LOGGER: OnceLock<TrustyLogger> = OnceLock::new();
